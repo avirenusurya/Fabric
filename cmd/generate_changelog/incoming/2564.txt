@@ -1,0 +1,5 @@
+### PR [#2564](https://github.com/danielmiessler/Fabric/pull/2564) by [avirenusurya](https://github.com/avirenusurya) and [ksylvan](https://github.com/ksylvan): fix(youtube): write one file per video when playlist titles are the same
+
+- Fixed YouTube playlist runs that stopped with a "file already exists" error when two videos had the same title. Fabric now adds the video ID to the name of the later file.
+- Fabric also adds the video ID when two titles differ only in letter case or in Unicode form, such as a composed and a decomposed "é". macOS and Windows can treat such names as the same file.
+- Fabric keeps the spelling of each title in the file name and does not overwrite files from before the run.
