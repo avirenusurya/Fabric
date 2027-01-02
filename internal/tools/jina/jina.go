@@ -62,6 +62,15 @@ func (jc *Client) request(requestURL string) (ret string, err error) {
 	}
 	defer resp.Body.Close()
 
+	// Do not add the body to the error. It can contain unfiltered text.
+	if resp.StatusCode != http.StatusOK {
+		err = fmt.Errorf(i18n.T("search_api_request_failed_status"), resp.StatusCode)
+		if resp.StatusCode == http.StatusUnauthorized {
+			err = fmt.Errorf("%w (%s)", err, jc.ApiKey.EnvVariable)
+		}
+		return
+	}
+
 	var body []byte
 	if body, err = io.ReadAll(resp.Body); err != nil {
 		err = fmt.Errorf("%s", fmt.Sprintf(i18n.T("jina_error_reading_response_body"), err))
