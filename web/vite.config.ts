@@ -155,6 +155,9 @@ export default defineConfig({
     }
   },
   resolve: {
+    // Vitest uses the server build of Svelte by default, which cannot mount a
+    // component. The condition is only for tests, because it changes the SSR build.
+    ...(process.env.VITEST && { conditions: ['browser'] }),
     alias: {
       process: 'process/browser'
     }
@@ -172,6 +175,7 @@ export default defineConfig({
         configure: (proxy, _options) => {
           proxy.on('error', (err, req, res) => {
             console.log('proxy error', err);
+            if (!('writeHead' in res)) return;
             res.writeHead(500, {
               'Content-Type': 'text/plain',
             });
@@ -186,6 +190,7 @@ export default defineConfig({
         configure: (proxy, _options) => {
           proxy.on('error', (err, req, res) => {
             console.log('proxy error', err);
+            if (!('writeHead' in res)) return;
             res.writeHead(500, {
               'Content-Type': 'application/json',
             });

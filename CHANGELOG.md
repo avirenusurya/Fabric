@@ -1,5 +1,85 @@
 # Changelog
 
+## v1.4.698 (2027-01-02)
+
+### PR [#2269](https://github.com/danielmiessler/Fabric/pull/2269) by [taljeon](https://github.com/taljeon) and [ksylvan](https://github.com/ksylvan): fix: reactivate vendors selected by model prefix
+
+- Fixed vendor reactivation when a vendor is selected using a model prefix, including when the initial model list fails.
+- Fixed model prefixes for unconfigured vendors: `-m <vendor>/<model>` no longer falls back to the default vendor and returns the same error as `-V <vendor> -m <model>`.
+
+### PR [#2540](https://github.com/danielmiessler/Fabric/pull/2540) by [jayant733](https://github.com/jayant733): ci: add path-scoped frontend build and tests
+
+- Fixed type check errors in the frontend.
+- Added CI checks that run web builds and tests when frontend files change.
+- Added production UI smoke tests and an accompanying CI guide.
+
+### PR [#2541](https://github.com/danielmiessler/Fabric/pull/2541) by [victor-studios](https://github.com/victor-studios): fix(web): load a saved session when it is selected
+
+- Fix(web): load a saved session when it is selected
+
+### PR [#2563](https://github.com/danielmiessler/Fabric/pull/2563) by [ksylvan](https://github.com/ksylvan): fix: prevent vendor activation races and stale web session loads
+
+- Fixed a race condition in concurrent vendor activation by protecting active vendor lookups with a separate lock that does not wait for remote model discovery.
+- Added a fallback that activates the vendor named in a "vendor/model" prefix when the default vendor fails and no vendor is active, preserving full catalog IDs that contain a slash.
+- Ensured only the most recent web session load can update the chat or surface an error, preventing stale history from being applied.
+- Cleared previous history at the start of a load and canceled in-flight loads when the session changes or the user clears or imports a chat, and discarded file imports that newer work makes obsolete.
+- Blocked sending until the session history loads, and blocked session changes, clear, import and revert until the reply is complete.
+- The session selector fetches only the session names when it mounts. Naming waits until the names load, and a failed load shows a Retry button.
+- Naming an unnamed chat cancels a file import that is still open, without erasing the chat.
+- Added a Retry button for failed session loads, which goes away when the user starts new work, and enabled history loading when a user types the name of a saved session.
+
+### Direct commits
+
+- Ci: run path-scoped web checks on develop too
+
+## v1.4.697 (2027-01-02)
+
+### PR [#2315](https://github.com/danielmiessler/Fabric/pull/2315) by [pcbeingused33](https://github.com/pcbeingused33) and [ksylvan](https://github.com/ksylvan): fix(lmstudio): send the sampling options in chat requests
+
+- Fixed the LM Studio plugin so that sampling options are now included in chat requests.
+- Raw mode omits the sampling options but keeps a positive `max_tokens` limit.
+- Added test coverage in `internal/plugins/ai/lmstudio/lmstudio_test.go` to verify the updated chat request behavior.
+
+### PR [#2553](https://github.com/danielmiessler/Fabric/pull/2553) by [garvit-pandia](https://github.com/garvit-pandia): fix(template): validate extension timeout before registering
+
+- Moved the `time.ParseDuration(ext.Timeout)` check before `em.registry.Register(absPath)` in `ExtensionManager.RegisterExtension` so missing or invalid timeouts fail without persisting the extension in `extensions.yaml`.
+- Added `TestRegisterExtensionMissingTimeoutDoesNotPersist` to verify that a missing timeout returns an error and does not write the registry entry.
+
+### PR [#2554](https://github.com/danielmiessler/Fabric/pull/2554) by [praffulomg](https://github.com/praffulomg) and [ksylvan](https://github.com/ksylvan): fix(server): apply the documented temperature and topP defaults in POST /chat
+
+- Used temperature 0.7 and top P 0.9 in `POST /chat` when the request does not set them, as the REST API documentation says. They were 0 before.
+- Applied the same defaults to the Ollama-compatible `/api/chat` endpoint when `options.temperature` or `options.top_p` is not set. The endpoint now sends the values that the request sets, including 0, to `POST /chat`.
+
+## v1.4.696 (2027-01-02)
+
+### PR [#2316](https://github.com/danielmiessler/Fabric/pull/2316) by [pcbeingused33](https://github.com/pcbeingused33) and [ksylvan](https://github.com/ksylvan): fix(gemini): pass --seed through to the generation config
+
+- Fixed the Gemini integration so the `--seed` option is now passed through to the generation config. Gemini uses the seed on a best-effort basis, so the same seed can give different outputs.
+
+### PR [#2537](https://github.com/danielmiessler/Fabric/pull/2537) by [socaseinpoint](https://github.com/socaseinpoint): fix(vertexai): show Gemini sources when streaming and report blocked replies
+
+- Fixed the VertexAI vendor so that Gemini web search sources are displayed when responses are streamed.
+- Fixed the VertexAI vendor so that a Gemini prompt or reply blocked by a safety filter returns an error with the reason when streaming is off.
+
+### PR [#2539](https://github.com/danielmiessler/Fabric/pull/2539) by [ramizwebti](https://github.com/ramizwebti): fix(copilot): keep streamed responses when data has no following space
+
+- Fix(copilot): keep streamed responses when data has no following space
+
+### PR [#2546](https://github.com/danielmiessler/Fabric/pull/2546) by [avirenusurya](https://github.com/avirenusurya): fix(gemini): skip empty messages of a session
+
+- Fix(gemini): skip empty messages of a session
+- Fixed continuing a session on Gemini and Vertex AI when an earlier reply has no text, for example a `create_coding_feature` reply with only file changes. Before, Fabric sent a message without `parts`, which Google does not allow.
+
+### PR [#2552](https://github.com/danielmiessler/Fabric/pull/2552) by [Mort1d](https://github.com/Mort1d): fix(openai): keep the text of all messages in a Responses API reply
+
+- Kept the text of all messages when a Responses API reply is read without streaming. Before, only the first message was returned.
+- Restored the answer and its sources when the model writes a short note before a web search.
+
+### Direct commits
+
+- Ci: run Go CI on pushes and pull requests to develop
+- Chore: Update new major releases section
+
 ## v1.4.695 (2026-12-29)
 
 ### PR [#2534](https://github.com/danielmiessler/Fabric/pull/2534) by [ksylvan](https://github.com/ksylvan): ci: reuse the release build cache when go.sum changes
