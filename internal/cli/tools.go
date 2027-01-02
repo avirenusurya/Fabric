@@ -10,17 +10,25 @@ import (
 	"github.com/danielmiessler/fabric/internal/core"
 	"github.com/danielmiessler/fabric/internal/i18n"
 	"github.com/danielmiessler/fabric/internal/tools/youtube"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/unicode/norm"
 )
 
 // maxVideoFileNameBytes is the limit that the youtube package uses for TitleNormalized.
 const maxVideoFileNameBytes = 240
 
-// videoFileName returns the output file name of a playlist video and records it in used.
-// If an earlier video of the run has the same name, it adds the video ID. File systems on macOS
-// and Windows ignore case, thus two names that differ only in case are the same.
+// videoFileNameKey returns the form of name that videoFileName compares. It is not a file name.
+// File systems on macOS and Windows ignore case. File systems on macOS also ignore the difference
+// between a composed character and its decomposed form.
+func videoFileNameKey(name string) string {
+	return norm.NFC.String(cases.Fold().String(name))
+}
+
+// videoFileName returns the output file name of a playlist video and records its key in used.
+// If an earlier video of the run has the same key, it adds the video ID.
 func videoFileName(video *youtube.VideoMeta, used map[string]bool) string {
 	name := video.TitleNormalized
-	for n := 1; used[strings.ToLower(name)]; n++ {
+	for n := 1; used[videoFileNameKey(name)]; n++ {
 		suffix := "_" + video.Id
 		if n > 1 {
 			// A playlist can contain the same video more than twice.
@@ -32,7 +40,7 @@ func videoFileName(video *youtube.VideoMeta, used map[string]bool) string {
 		}
 		name = title + suffix
 	}
-	used[strings.ToLower(name)] = true
+	used[videoFileNameKey(name)] = true
 	return name + ".md"
 }
 

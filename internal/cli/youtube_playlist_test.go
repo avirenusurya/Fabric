@@ -367,6 +367,33 @@ func TestYouTubePlaylistSameTitle(t *testing.T) {
 	}
 }
 
+// TestVideoFileNameUnicode checks titles that differ in bytes but are the same name on macOS.
+// It writes no files, because some file systems change the Unicode form of a name.
+func TestVideoFileNameUnicode(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		titles, want []string
+	}{
+		{"composed first", []string{"Caf\u00e9", "Cafe\u0301"}, []string{"Caf\u00e9.md", "Cafe\u0301_vid1.md"}},
+		{"decomposed first", []string{"Cafe\u0301", "Caf\u00e9"}, []string{"Cafe\u0301.md", "Caf\u00e9_vid1.md"}},
+		{"final sigma", []string{"ΟΣ", "ος"}, []string{"ΟΣ.md", "ος_vid1.md"}},
+		{
+			"name with an ID is also in use",
+			[]string{"Cafe\u0301_vid2", "Caf\u00e9", "Caf\u00e9"},
+			[]string{"Cafe\u0301_vid2.md", "Caf\u00e9.md", "Caf\u00e9_vid2_2.md"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			used := map[string]bool{}
+			var got []string
+			for i, title := range tc.titles {
+				got = append(got, videoFileName(&youtube.VideoMeta{Id: fmt.Sprintf("vid%d", i), TitleNormalized: title}, used))
+			}
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
 func TestYouTubePlaylistDefaultTranscript(t *testing.T) {
 	stubHTTPDefaultTransport(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
