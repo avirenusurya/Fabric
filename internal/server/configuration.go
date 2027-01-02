@@ -89,13 +89,13 @@ func (h *ConfigHandler) GetConfig(c *gin.Context) {
 		"groq":          maskAPIKey(os.Getenv("GROQ_API_KEY")),
 		"mistral":       maskAPIKey(os.Getenv("MISTRAL_API_KEY")),
 		"gemini":        maskAPIKey(os.Getenv("GEMINI_API_KEY")),
-		"ollama":        os.Getenv("OLLAMA_URL"),
+		"ollama":        os.Getenv("OLLAMA_API_URL"),
 		"openrouter":    maskAPIKey(os.Getenv("OPENROUTER_API_KEY")),
 		"trustedrouter": maskAPIKey(os.Getenv("TRUSTEDROUTER_API_KEY")),
-		"silicon":       maskAPIKey(os.Getenv("SILICON_API_KEY")),
+		"silicon":       maskAPIKey(os.Getenv("SILICONCLOUD_API_KEY")),
 		"deepseek":      maskAPIKey(os.Getenv("DEEPSEEK_API_KEY")),
 		"grokai":        maskAPIKey(os.Getenv("GROKAI_API_KEY")),
-		"lmstudio":      os.Getenv("LM_STUDIO_API_BASE_URL"),
+		"lmstudio":      os.Getenv("LM_STUDIO_API_URL"),
 	}
 
 	c.JSON(http.StatusOK, config)
@@ -128,18 +128,18 @@ func (h *ConfigHandler) UpdateConfig(c *gin.Context) {
 	}
 
 	envVars := map[string]string{
-		"OPENAI_API_KEY":         config.OpenAIApiKey,
-		"ANTHROPIC_API_KEY":      config.AnthropicApiKey,
-		"GROQ_API_KEY":           config.GroqApiKey,
-		"MISTRAL_API_KEY":        config.MistralApiKey,
-		"GEMINI_API_KEY":         config.GeminiApiKey,
-		"OLLAMA_URL":             config.OllamaURL,
-		"OPENROUTER_API_KEY":     config.OpenRouterApiKey,
-		"TRUSTEDROUTER_API_KEY":  config.TrustedRouterApiKey,
-		"SILICON_API_KEY":        config.SiliconApiKey,
-		"DEEPSEEK_API_KEY":       config.DeepSeekApiKey,
-		"GROKAI_API_KEY":         config.GrokaiApiKey,
-		"LM_STUDIO_API_BASE_URL": config.LMStudioURL,
+		"OPENAI_API_KEY":        config.OpenAIApiKey,
+		"ANTHROPIC_API_KEY":     config.AnthropicApiKey,
+		"GROQ_API_KEY":          config.GroqApiKey,
+		"MISTRAL_API_KEY":       config.MistralApiKey,
+		"GEMINI_API_KEY":        config.GeminiApiKey,
+		"OLLAMA_API_URL":        config.OllamaURL,
+		"OPENROUTER_API_KEY":    config.OpenRouterApiKey,
+		"TRUSTEDROUTER_API_KEY": config.TrustedRouterApiKey,
+		"SILICONCLOUD_API_KEY":  config.SiliconApiKey,
+		"DEEPSEEK_API_KEY":      config.DeepSeekApiKey,
+		"GROKAI_API_KEY":        config.GrokaiApiKey,
+		"LM_STUDIO_API_URL":     config.LMStudioURL,
 	}
 
 	updates := make(map[string]string, len(envVars))

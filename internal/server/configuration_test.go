@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/danielmiessler/fabric/internal/core"
 	"github.com/danielmiessler/fabric/internal/plugins/db/fsdb"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -146,15 +147,15 @@ func TestGetConfig_MasksKeys(t *testing.T) {
 		"gemini":        "GEMINI_API_KEY",
 		"openrouter":    "OPENROUTER_API_KEY",
 		"trustedrouter": "TRUSTEDROUTER_API_KEY",
-		"silicon":       "SILICON_API_KEY",
+		"silicon":       "SILICONCLOUD_API_KEY",
 		"deepseek":      "DEEPSEEK_API_KEY",
 		"grokai":        "GROKAI_API_KEY",
 	}
 	for _, name := range env {
 		t.Setenv(name, "sk-secret-"+name)
 	}
-	t.Setenv("OLLAMA_URL", "http://localhost:11434")
-	t.Setenv("LM_STUDIO_API_BASE_URL", "http://localhost:1234/v1")
+	t.Setenv("OLLAMA_API_URL", "http://localhost:11434")
+	t.Setenv("LM_STUDIO_API_URL", "http://localhost:1234/v1")
 
 	got := getConfig(t, r)
 	if len(got) != 12 {
@@ -184,5 +185,56 @@ func TestGetConfig_NoEnvFile(t *testing.T) {
 	}
 	if _, ok := got["lmstudio"]; !ok {
 		t.Errorf("lmstudio key missing")
+	}
+}
+
+// Each field of POST /config/update reaches its vendor, and GET /config shows it.
+func TestConfig_UsesVendorEnvNames(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	registry, err := core.NewPluginRegistry(fsdb.NewDb(t.TempDir()))
+	if err != nil {
+		t.Fatalf("registry: %v", err)
+	}
+
+	const value = "http://localhost:9999"
+	tests := []struct {
+		vendor, updateField, getField, env, shown string
+	}{
+		{"OpenAI", "openai_api_key", "openai", "OPENAI_API_KEY", maskedValue},
+		{"Anthropic", "anthropic_api_key", "anthropic", "ANTHROPIC_API_KEY", maskedValue},
+		{"Groq", "groq_api_key", "groq", "GROQ_API_KEY", maskedValue},
+		{"Mistral", "mistral_api_key", "mistral", "MISTRAL_API_KEY", maskedValue},
+		{"Gemini", "gemini_api_key", "gemini", "GEMINI_API_KEY", maskedValue},
+		{"Ollama", "ollama_url", "ollama", "OLLAMA_API_URL", value},
+		{"OpenRouter", "openrouter_api_key", "openrouter", "OPENROUTER_API_KEY", maskedValue},
+		{"TrustedRouter", "trustedrouter_api_key", "trustedrouter", "TRUSTEDROUTER_API_KEY", maskedValue},
+		{"SiliconCloud", "silicon_api_key", "silicon", "SILICONCLOUD_API_KEY", maskedValue},
+		{"DeepSeek", "deepseek_api_key", "deepseek", "DEEPSEEK_API_KEY", maskedValue},
+		{"GrokAI", "grokai_api_key", "grokai", "GROKAI_API_KEY", maskedValue},
+		{"LM Studio", "lm_studio_base_url", "lmstudio", "LM_STUDIO_API_URL", value},
+	}
+	for _, tt := range tests {
+		t.Run(tt.vendor, func(t *testing.T) {
+			r, _ := newConfigTestEngine(t)
+			t.Setenv(tt.env, "")
+			if w := postConfig(r, `{"`+tt.updateField+`":"`+value+`"}`); w.Code != http.StatusOK {
+				t.Fatalf("update: got %d, want 200 (%s)", w.Code, w.Body.String())
+			}
+
+			vendor := registry.VendorsAll.FindByName(tt.vendor)
+			if vendor == nil {
+				t.Fatal("vendor is not registered")
+			}
+			// Configure can fail on other settings. The check is on the value that the vendor read.
+			_ = vendor.Configure()
+			var settings bytes.Buffer
+			vendor.SetupFillEnvFileContent(&settings)
+			if want := tt.env + "=" + value + "\n"; !strings.Contains(settings.String(), want) {
+				t.Errorf("vendor settings %q do not contain %q", settings.String(), want)
+			}
+			if got := getConfig(t, r)[tt.getField]; got != tt.shown {
+				t.Errorf("GET /config %s: got %q, want %q", tt.getField, got, tt.shown)
+			}
+		})
 	}
 }
