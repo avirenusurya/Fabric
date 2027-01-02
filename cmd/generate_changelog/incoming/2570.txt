@@ -1,0 +1,3 @@
+### PR [#2570](https://github.com/danielmiessler/Fabric/pull/2570) by [avirenusurya](https://github.com/avirenusurya): fix(server): use the vendors' environment names in the config endpoints
+
+- Fix(server): use the vendors' environment names in the config endpoints
