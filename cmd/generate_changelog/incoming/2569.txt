@@ -1,0 +1,3 @@
+### PR [#2569](https://github.com/danielmiessler/Fabric/pull/2569) by [avirenusurya](https://github.com/avirenusurya): fix(jina): report HTTP errors from Jina instead of using them as page text
+
+- Fix(jina): report HTTP errors from Jina instead of using them as page text
