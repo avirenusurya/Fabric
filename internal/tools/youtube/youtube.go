@@ -392,17 +392,29 @@ func (o *YouTube) readVTTFile(filename string, withTimestamps bool) (ret string,
 
 	// The header, NOTE and STYLE are never inside a cue. A cue starts at its timing
 	// line and ends at an empty line. A line with only a space does not end it.
-	inCue := false
+	inCue, inMetadata := false, false
 
 	for i, line := range lines {
 		if strings.TrimSuffix(line, "\r") == "" {
-			inCue = false
+			inCue, inMetadata = false, false
+			continue
+		}
+		if inMetadata {
+			continue
+		}
+		// An identifier can look like metadata, so examine it first.
+		if isCueIdentifier(lines, i, inCue) {
+			continue
 		}
 		line = strings.TrimSpace(line)
+		// Comments and cue settings span the entire block, not just its first line.
+		if !inCue && (line == "NOTE" || strings.HasPrefix(line, "NOTE ") ||
+			strings.HasPrefix(line, "NOTE\t") || line == "STYLE" || line == "REGION") {
+			inMetadata = true
+			continue
+		}
 		if line == "" || line == "WEBVTT" ||
-			!inCue && (strings.HasPrefix(line, "NOTE") || strings.HasPrefix(line, "STYLE") ||
-				strings.HasPrefix(line, "Kind:") || strings.HasPrefix(line, "Language:")) ||
-			isCueIdentifier(lines, i) {
+			!inCue && (strings.HasPrefix(line, "Kind:") || strings.HasPrefix(line, "Language:")) {
 			continue
 		}
 		if strings.Contains(line, "-->") {
@@ -448,8 +460,16 @@ func isTimeStamp(s string) bool {
 	return timestampRegex.MatchString(s)
 }
 
-func isCueIdentifier(lines []string, i int) bool {
-	return isTimeStamp(strings.TrimSpace(lines[i])) && i+1 < len(lines) && strings.Contains(lines[i+1], "-->")
+// isCueIdentifier reports whether line i is the identifier of the cue whose timing
+// line comes next. Inside a cue, only a number or a timestamp is an identifier.
+func isCueIdentifier(lines []string, i int, inCue bool) bool {
+	if i+1 >= len(lines) || strings.Contains(lines[i], "-->") || inCue && !isTimeStamp(strings.TrimSpace(lines[i])) {
+		return false
+	}
+	// A comment can contain an arrow, so make sure that a time comes before it.
+	start, _, found := strings.Cut(lines[i+1], "-->")
+	_, err := parseTimestampToSeconds(formatVTTTimestamp(strings.TrimSpace(start)))
+	return found && err == nil
 }
 
 // cleanVTTText removes the tags from a caption line and decodes its character

@@ -1,0 +1,5 @@
+### PR [#2548](https://github.com/danielmiessler/Fabric/pull/2548) by [Mnilax](https://github.com/Mnilax) and [ksylvan](https://github.com/ksylvan): fix(youtube): skip complete WebVTT metadata blocks in transcripts
+
+- Remove all lines of WebVTT `NOTE`, `STYLE`, and `REGION` blocks from YouTube transcripts, not only the first line
+- Remove WebVTT cue identifiers that contain text, such as `Speaker A`, from transcripts
+- Keep the captions of a cue when its identifier looks like metadata, such as `STYLE` or `NOTE chapter`
