@@ -1,5 +1,36 @@
 # Changelog
 
+## v1.4.699 (2027-01-02)
+
+### PR [#2538](https://github.com/danielmiessler/Fabric/pull/2538) by [leninworld](https://github.com/leninworld): docs: replace shut-down models in examples
+
+- Docs: replace shut-down models in examples
+The `openai-chat.sh` extension example uses `gpt-6.1-terra` instead of `gpt-5-mini`, and the changelog generator README uses `claude-opus-5-5` instead of `claude-opus-4`.
+
+### PR [#2545](https://github.com/danielmiessler/Fabric/pull/2545) by [AyazAI](https://github.com/AyazAI) and [ksylvan](https://github.com/ksylvan): fix(bedrock): send attachments and the text beside them to the model
+
+- Fixed the Bedrock provider to send attachments and the text beside them. Before, a request with an attachment had an empty message.
+- Images go as image blocks, and PDF, Word, Excel, HTML, CSV and text files go as document blocks.
+- An attachment type that Bedrock does not accept now gives an error.
+- An attachment in an assistant message now gives an error before Fabric loads the file. Bedrock accepts attachments only in user messages.
+
+### PR [#2548](https://github.com/danielmiessler/Fabric/pull/2548) by [Mnilax](https://github.com/Mnilax) and [ksylvan](https://github.com/ksylvan): fix(youtube): skip complete WebVTT metadata blocks in transcripts
+
+- Remove all lines of WebVTT `NOTE`, `STYLE`, and `REGION` blocks from YouTube transcripts, not only the first line
+- Remove WebVTT cue identifiers that contain text, such as `Speaker A`, from transcripts
+- Keep the captions of a cue when its identifier looks like metadata, such as `STYLE` or `NOTE chapter`
+
+### PR [#2555](https://github.com/danielmiessler/Fabric/pull/2555) by [xqnode](https://github.com/xqnode) and [ksylvan](https://github.com/ksylvan): fix(anthropic): report streaming usage once and close response bodies
+
+- Combine input and output token counts into one usage update after a completed Anthropic reply. Close response bodies on success, failure, and beta retry.
+- Report an error if the stream ends before `message_stop`. Keep the text already received without appending sources or reporting partial token counts as final.
+
+### PR [#2564](https://github.com/danielmiessler/Fabric/pull/2564) by [avirenusurya](https://github.com/avirenusurya) and [ksylvan](https://github.com/ksylvan): fix(youtube): write one file per video when playlist titles are the same
+
+- Fixed YouTube playlist runs that stopped with a "file already exists" error when two videos had the same title. Fabric now adds the video ID to the name of the later file.
+- Fabric also adds the video ID when two titles differ only in letter case or in Unicode form, such as a composed and a decomposed "é". macOS and Windows can treat such names as the same file.
+- Fabric keeps the spelling of each title in the file name and does not overwrite files from before the run.
+
 ## v1.4.698 (2027-01-02)
 
 ### PR [#2269](https://github.com/danielmiessler/Fabric/pull/2269) by [taljeon](https://github.com/taljeon) and [ksylvan](https://github.com/ksylvan): fix: reactivate vendors selected by model prefix
