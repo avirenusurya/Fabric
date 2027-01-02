@@ -237,6 +237,36 @@ func TestReadVTTKeepsCaptionTextThatLooksLikeMetadata(t *testing.T) {
 	}
 }
 
+// A cue identifier can have the same text as the start of a metadata block. Only
+// the cue timing line after it shows the difference.
+func TestReadVTTDropsCueIdentifiers(t *testing.T) {
+	const first = "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nFirst\n\n"
+	const second = "00:00:01.000 --> 00:00:02.000\nSecond\n42\n"
+	yt := &YouTube{}
+
+	for _, block := range []string{
+		"STYLE\n", "REGION\n", "NOTE\n", "NOTE chapter\n", "STYLE-2\n", "Speaker A\n", "7\n",
+		"STYLE\n::cue { color: lime; }\n\n", "REGION\nid:top\n\n", "NOTE chapter\nnot spoken\n\n",
+		"NOTE\nan arrow --> in a comment\nnot spoken\n\n",
+	} {
+		vtt := first + block + second
+		for _, content := range []string{vtt, strings.ReplaceAll(vtt, "\n", "\r\n")} {
+			path := filepath.Join(t.TempDir(), "video.en.vtt")
+			if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			for timed, want := range map[bool]string{
+				false: "First Second 42",
+				true:  "[00:00:00] First\n[00:00:01] Second\n[00:00:01] 42",
+			} {
+				if got, err := yt.readVTTFile(path, timed); err != nil || got != want {
+					t.Errorf("content %q, timestamps %t: got %q, %v, want %q", content, timed, got, err, want)
+				}
+			}
+		}
+	}
+}
+
 func TestReadVTTDecodesCharacterReferences(t *testing.T) {
 	vtt := "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n&gt;&gt; All<00:00:01.120><c> right.</c>\n\n" +
 		"00:00:03.000 --> 00:00:05.000\n&nbsp;\nQ&amp;A about &lt;b&gt;&nbsp;tags\n"
